@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { inService, lineProgress } from '../shared/order.js';
-import { money, orderStatus, time } from './shared.jsx';
+import { dishPhoto, money, orderStatus, time } from './shared.jsx';
 import catalog from '../server/catalog.json';
 import restaurant from '../server/restaurant.json';
 
@@ -26,7 +26,7 @@ export function Login({ demo, onLogin, busy, error }) {
     <section className="login-art">
       <a className="brand" href="/"><img src={restaurant.logo} alt="" width="60" height="60" /><span>{restaurant.name}</span></a>
       <div><p lang="ar" dir="rtl">{restaurant.nameAr}</p><h1>Espace<br />équipe.</h1></div>
-      <img className="login-plate" src={'/assets/menu/' + restaurant.featured[0] + '.webp'} alt="" width="450" height="450" />
+      <img className="login-photo" src={dishPhoto('/assets/menu/' + restaurant.featured[0] + '.webp')} alt="" />
     </section>
     <section className="login-panel"><div className="login-content">
       <a className="text-button menu-return" href="/">Voir le menu public</a>
@@ -174,12 +174,12 @@ function SalesTable({ headers, rows }) {
   </table></div>;
 }
 
-export function Sales({ stats, busy, loadStats }) {
+export function Sales({ stats, busy, loadStats, demo }) {
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('qty');
   const items = stats?.items.filter(item => !category || item.category === category).sort((a, b) => b[sort] - a[sort]);
   return <>
-    <PageHeading title="Ventes" summary="Règlements enregistrés · heure d’Alger" />
+    <PageHeading title="Ventes" summary={demo ? 'Données de démonstration · heure d’Alger' : 'Règlements enregistrés · heure d’Alger'} />
     {!stats ? <p className="loading-screen" role="status">{busy ? 'Chargement des ventes…' : 'Ventes indisponibles.'}</p> : <>
       <form className="date-form" key={stats.from + stats.to} onSubmit={event => {
         event.preventDefault(); loadStats(formData(event.currentTarget));
@@ -247,10 +247,10 @@ export function Settings({ snapshot, user, manage, busy, openQR }) {
         </div>)}
       </div></Fragment>)}
     </>}
-    {tab === 'menu' && <div className="settings-list">{catalogue.map(item => <div key={item.id}>
+    {tab === 'menu' && <div className="settings-list">{catalogue.filter(item => !item.archived).map(item => <div key={item.id}>
       <span><strong>{item.fr}</strong><small>{money(item.price)}</small></span>
       <button className={'chip' + (item.available ? '' : ' chip-current')} type="button" disabled={busy}
-        onClick={() => manage({ action: 'stock', itemId: item.id, available: !item.available })}>{item.available ? 'Disponible' : 'Épuisé'}</button>
+        onClick={() => manage({ action: 'stock', itemId: item.id, revision:item.revision, available: !item.available })}>{item.available ? 'Disponible' : 'Épuisé'}</button>
     </div>)}</div>}
     {tab === 'team' && <>
       <form className="settings-form staff-form" onSubmit={event => submit(event, 'account')}><h2>Nouveau compte</h2>

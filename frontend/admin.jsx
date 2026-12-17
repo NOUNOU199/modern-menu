@@ -4,6 +4,7 @@ import jsQR from 'jsqr';
 import { api, Dialog, enableTapMarkers, money, Toast, useNotice } from './shared.jsx';
 import { capabilities } from '../shared/order.js';
 import restaurant from '../server/restaurant.json';
+import { Catalogue, DishForm } from './catalogue.jsx';
 document.title = restaurant.name + ' · Espace équipe';
 import { DeductItem, EditOrder, OrderDetails } from './admin-order.jsx';
 import { actions, formData, Kitchen, Login, Orders, roleLabels, Sales, Settings, Tables } from './admin-views.jsx';
@@ -11,6 +12,7 @@ import { actions, formData, Kitchen, Login, Orders, roleLabels, Sales, Settings,
 
 const pages = [
   ['tables', 'Tables', 'Plan de salle', role => role !== 'kitchen'],
+  ['catalogue', 'Carte', 'Plats, prix et photos', role => role === 'manager'],
   ['orders', 'Commandes', 'Préparation et service', role => role !== 'kitchen'],
   ['kitchen', 'Cuisine', 'À préparer', role => capabilities(role).kitchen],
   ['cash', 'Caisse', 'Encaissements', role => capabilities(role).cashier],
@@ -182,7 +184,7 @@ function Admin() {
   }, []);
 
   useEffect(() => {
-    if (!user || !['tables', 'cash', 'orders', 'kitchen'].includes(view)) return;
+    if (!user || !['tables', 'cash', 'orders', 'kitchen', 'catalogue'].includes(view)) return;
     let active = true;
     const timer = setInterval(() => {
       if (pending.current) return;
@@ -266,15 +268,22 @@ function Admin() {
     }, 'inline');
   }
   function manage(input) {
+    const editing = panel?.type === 'dish';
     return run(async () => {
-      await api('/api/manage', input);
+      try { await api('/api/manage', input); }
+      catch (failure) {
+        if (failure.status === 409) await refresh();
+        throw failure;
+      }
+      if (editing) show(null);
       await refresh();
-      notify('Modification enregistrée.');
-    });
+      notify(['dish','archive','stock'].includes(input.action) ? 'Carte mise à jour.' : 'Modification enregistrée.');
+    }, editing ? 'inline' : 'toast');
   }
 
   const order = panel?.order;
   const titles = {
+    dish: panel?.item ? 'Modifier le plat' : 'Nouveau plat',
     scan: 'Scanner un ticket', order: order?.number, edit: 'Modifier ' + order?.number,
     review: 'Vérifier la commande', deduct: 'Article non reçu',
     confirm: actions[panel?.action], print: 'Table ' + panel?.table?.label
@@ -300,11 +309,12 @@ function Admin() {
             </div>
           </aside>
           <main className="admin-main">
+            {view === 'catalogue' && <Catalogue snapshot={snapshot} edit={item => show({ type:'dish', item })} manage={manage} busy={busy} />}
             {['cash', 'tables'].includes(view) && <Tables key={view} snapshot={snapshot}
               cash={view === 'cash'} openScanner={openScanner} openOrder={openOrder} />}
             {view === 'orders' && <Orders orders={snapshot.orders} openScanner={openScanner} openOrder={openOrder} />}
             {view === 'kitchen' && <Kitchen orders={snapshot.orders} openOrder={openOrder} />}
-            {view === 'sales' && <Sales stats={stats} busy={busy} loadStats={loadStats} />}
+            {view === 'sales' && <Sales stats={stats} busy={busy} loadStats={loadStats} demo={demo} />}
             {view === 'settings' && <Settings snapshot={snapshot} user={user} manage={manage} busy={busy}
               openQR={(table, room) => show({ type: 'print', table, room })} />}
           </main>
@@ -313,6 +323,7 @@ function Admin() {
     <Dialog id="admin-dialog" className="admin-dialog" open={Boolean(panel)} title={titles[panel?.type]}
       onClose={() => { if (!pending.current) show(null); }}>
       {panel && <div className="dialog-body" key={panel.type}>
+        {panel.type === 'dish' && <DishForm item={panel.item} categories={snapshot.categories} save={manage} busy={busy} error={error} />}
         {panel.type === 'scan' && <Scanner scan={scan} busy={busy} error={error} />}
         {panel.type === 'order' && <OrderDetails order={order} role={user.role} busy={busy} error={error} perform={perform}
           showEdit={() => show({ type: 'edit', order })} confirm={action => show({ type: 'confirm', order, action })}

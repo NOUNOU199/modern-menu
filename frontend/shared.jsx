@@ -89,9 +89,12 @@ export function Dialog({ id, className, open, title, closeLabel = 'Fermer', onCl
   </dialog>;
 }
 
+// Use the full photographs even when the old circular crops are still cached.
+export const dishPhoto = src => src.startsWith('/assets/menu/') && !src.includes('?') ? src + '?v=2' : src;
+
 export function DishThumbnail({ src }) {
   return <span className="dish-thumbnail" aria-hidden="true">
-    {src ? <img src={src} alt="" width="64" height="64" decoding="async" /> : restaurant.monogram}
+    {src ? <img src={dishPhoto(src)} alt="" width="64" height="64" decoding="async" /> : restaurant.monogram}
   </span>;
 }
 

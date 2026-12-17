@@ -122,7 +122,7 @@ export function EditOrder({ order, busy, error, save, back, review = false }) {
   const total = preview.reduce((sum, line) => sum + line.total, 0);
   const removedItems = Object.entries(removed).filter(([, quantity]) => quantity > 0).map(([lineId, quantity]) => ({ lineId, quantity }));
   const changes = { remove: removedItems, add: added.map(line => ({
-    itemId: line.itemId, quantity: line.quantity, extras: line.extras.map(extra => extra.id)
+    itemId: line.itemId, revision: line.revision, quantity: line.quantity, extras: line.extras.map(extra => extra.id)
   })) };
   const unavailable = review && remaining.some(line => line.available === false);
 

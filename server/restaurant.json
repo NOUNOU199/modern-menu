@@ -2,15 +2,17 @@
   "name": "Le Comptoir",
   "nameAr": "لو كونتوار",
   "monogram": "LC",
-  "logo": "/assets/logo-comptoir.svg",
+  "logo": "/assets/logo-comptoir.svg?v=2",
+  "city": "Alger",
   "location": { "fr": "Restaurant de démonstration · Alger", "ar": "مطعم تجريبي · الجزائر" },
-  "hero": { "fr": ["Bien manger,", "sans attendre."], "ar": ["أكل طيب،", "بلا انتظار."] },
-  "intro": {
-    "fr": "Grillades, plats maison, pizzas et burgers. Commandez depuis votre table, on s’occupe du reste.",
-    "ar": "مشاوي، أطباق الدار، بيتزا وبرجر. اطلب من طاولتك، والباقي علينا."
-  },
-  "featuredTitle": { "fr": "Les incontournables", "ar": "أطباق مميزة" },
+  "featuredTitle": { "fr": "Le choix du chef", "ar": "اختيار الشيف" },
   "defaultCategory": "grillades",
-  "featured": ["assiette-mixte", "couscous", "brochettes-viande", "burger", "margherita", "dorade", "cotelettes", "chawarma"],
+  "featured": ["cotelettes", "margherita", "brochettes-poulet", "tajine"],
+  "featuredPhotos": {
+    "cotelettes": { "src": "/assets/menu/cotelettes-large.webp", "width": 1280, "mobileFocus": "50% 95%" },
+    "margherita": { "src": "/assets/menu/margherita-large.webp", "width": 1600 },
+    "brochettes-poulet": { "src": "/assets/menu/brochettes-poulet-large.webp", "width": 1600 },
+    "tajine": { "src": "/assets/menu/tajine-large.webp", "width": 1280 }
+  },
   "instagram": ""
 }

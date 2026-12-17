@@ -27,15 +27,26 @@ La démonstration initialise une salle de 30 tables, le catalogue de 28 articles
 
 | Profil | Parcours |
 | --- | --- |
-| **Client** | Cliquer sur **Essayer la table 01**, ajouter des plats et créer un ticket. Présenter son QR ou son code de secours au serveur. |
+| **Client** | Cliquer sur **Essayer** sous le numéro de table, ajouter des plats et créer un ticket. Présenter son QR ou son code de secours au serveur. |
 | **Salle** | Scanner le ticket ou saisir son code, relire le récapitulatif avec le client et corriger les articles si besoin. Cliquer sur **Lancer la commande** pour l’envoyer en cuisine. Confirmer ensuite le service des quantités prêtes. |
 | **Cuisine** | Ouvrir une commande en attente et marquer une quantité précise ou toute une ligne comme prête. |
 | **Caisse** | Retrouver la commande par table, numéro ou ticket. En cas d’article non reçu, renseigner la quantité et le motif pour déduire le prix correspondant, suppléments compris. Confirmer le paiement une fois les articles restants servis. |
-| **Gérant** | Consulter les ventes, gérer l’équipe et les disponibilités, et imprimer les QR des tables depuis **Réglages → Tables et QR**. |
+| **Gérant** | Modifier la carte, consulter les ventes, gérer l’équipe et imprimer les QR des tables depuis **Réglages → Tables et QR**. |
 
 Le suivi distingue les commandes **Partiellement prête** et **Partiellement servie** et indique les quantités par article. Le paiement est enregistré dans l’application. Les règlements de démonstration sont fictifs.
 
-Pour filmer l’écran, ajouter `?taps` à l’adresse du menu ou de l’espace équipe : chaque toucher affiche un repère rond jusqu’à la fin de la session. `?taps=0` le retire.
+Pour filmer l’écran, ajouter `?taps` à l’adresse du menu ou de l’espace équipe. Chaque toucher affiche un repère rond jusqu’à la fin de la session. `?taps=0` le retire.
+
+## Modifier les plats depuis un téléphone
+
+1. Dans l’espace équipe, choisir **Gérant → Carte**. Rechercher un plat en français ou en arabe, ou choisir une catégorie.
+2. Toucher un plat pour changer son prix, ses deux noms, sa catégorie, sa photo ou ses suppléments. Utiliser **Ajouter un plat** pour une nouvelle recette. Une photo est nécessaire pour le **Choix du chef**.
+3. Toucher **Enregistrer**. Les menus déjà ouverts se mettent à jour dans les dix secondes ou au retour dans l’onglet. Un panier qui a changé doit être revu avant de créer le ticket. Les tickets déjà émis conservent leurs prix.
+4. Pour une rupture temporaire, désactiver **Disponible**. Pour retirer le plat de la carte, ouvrir sa fiche et confirmer **Archiver le plat**. Les **Archives** permettent de le restaurer.
+
+Les modifications et les photos sont enregistrées dans la base SQLite du restaurant. Les photos passent par le navigateur du gérant, qui les redimensionne et les convertit en JPEG. Les anciens tickets conservent une référence à leur photo.
+
+Les tests de régression se lancent avec `npm test` et utilisent des bases temporaires isolées.
 
 ## Organisation du projet
 
@@ -49,20 +60,20 @@ Pour filmer l’écran, ajouter `?taps` à l’adresse du menu ou de l’espace 
 
 ## Adapter le menu à un restaurant
 
-Deux fichiers suffisent pour configurer un nouveau restaurant. Relancer le serveur après modification.
+Ces fichiers définissent la configuration initiale. Les fiches personnalisées depuis l’espace équipe ont priorité sur le catalogue de départ. Relancer le serveur après une modification manuelle de ces fichiers.
 
 | Fichier | Contenu |
 | --- | --- |
-| [server/restaurant.json](server/restaurant.json) | Nom en français et en arabe, monogramme, logo, accroche, texte d’introduction, adresse, catégorie affichée par défaut, plats mis en avant et lien Instagram |
+| [server/restaurant.json](server/restaurant.json) | Nom en français et en arabe, monogramme, logo, ville, adresse, catégorie affichée par défaut, sélection du chef, photos grand format et lien Instagram |
 | [server/catalog.json](server/catalog.json) | Catégories, plats, prix en dinars, photos et suppléments |
 
-Les photos des plats sont dans `public/assets/menu/`, au format WebP rond sur fond transparent, 560 × 560 px. Le logo est dans `public/assets/logo-comptoir.svg`.
+Les photos des plats sont dans `public/assets/menu/`, au format WebP sans détourage. Pour la sélection du chef, `featuredPhotos` permet de fournir une version haute résolution de chaque photo avec sa largeur en pixels et, si nécessaire, un cadrage pour téléphone (`mobileFocus`). Le logo est dans `public/assets/logo-comptoir.svg`.
 
 La version personnalisée pour Staifi Grill se trouve sur la branche [`staifi-grill`](https://github.com/NOUNOU199/modern-menu/tree/staifi-grill).
 
 ### Crédits photo
 
-Les photos de la démonstration proviennent d’[Unsplash](https://unsplash.com) et sont utilisées selon la [licence Unsplash](https://unsplash.com/license).
+Sauf mention contraire, les photos de la démonstration proviennent d’[Unsplash](https://unsplash.com) et sont utilisées selon la [licence Unsplash](https://unsplash.com/license).
 
 | Plat | Photographe |
 | --- | --- |
@@ -70,17 +81,17 @@ Les photos de la démonstration proviennent d’[Unsplash](https://unsplash.com)
 | cesar | [Monika Grabkowska](https://unsplash.com/photos/vegetable-salad-pCxJvSeSB5A) |
 | salade-variee | [Elena Leya](https://unsplash.com/photos/a-colorful-salad-bowl-with-many-fresh-ingredients-_vy3L5n8VnI) |
 | houmous | [Imad 786](https://unsplash.com/photos/a-plate-of-hummus-pita-bread-and-a-bowl-of-olive-oil-n5I4Ix008-0) |
-| brochettes-poulet | [tommao wang](https://unsplash.com/photos/a-close-up-of-a-skewer-of-food-on-a-stick-BTtg_WtqBvM) |
+| brochettes-poulet | [Zayed Ahmed Zadu](https://unsplash.com/photos/a-blue-plate-topped-with-meat-and-vegetables-2EhrT8L_IWo) |
 | brochettes-viande | [Markus Winkler](https://unsplash.com/photos/grilled-meat-skewers-with-fries-WHtVB-RiW2I) |
-| merguez | [pariwat pannium](https://unsplash.com/photos/a-wooden-tray-topped-with-hot-dogs-and-vegetables-mSGwhDVBvR0) |
-| cotelettes | [Mayumi Maciel](https://unsplash.com/photos/a-wooden-plate-topped-with-meat-on-top-of-a-wooden-table-5UkRSsJFxYw) |
+| merguez | [Benoît Prieur](https://commons.wikimedia.org/wiki/File:Barbecue,_merguez,_saucisses_et_brochettes.JPG) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| cotelettes | [Eiliv Aceron](https://unsplash.com/photos/fries-and-meat-on-brown-woven-tray-HbVpKntpMts) |
 | poulet-grille | [Mark DeYoung](https://unsplash.com/photos/cooked-dish-mjcJ0FFgdWI) |
 | assiette-mixte | [Abdul Raheem Kannath](https://unsplash.com/photos/a-delicious-platter-of-grilled-meats-and-bread-JKzNG58rwOA) |
 | couscous | [Othman Alghanmi](https://unsplash.com/photos/couscous-with-meat-and-a-topping-Bi_hJh5oEtA) |
 | tajine | [Naitian（Tony） Wang](https://unsplash.com/photos/roasted-chicken-on-bowl-TLOHHQ3tjCM) |
 | dorade | [Keesha's Kitchen](https://unsplash.com/photos/a-plate-of-fish-and-lemons-KRbF_wsztBE) |
 | frites | [Joshua Soliz](https://unsplash.com/photos/french-fries-and-ice-cream-served-on-a-checkered-paper-vFn49E_OpIs) |
-| margherita | [Brelyn Bashrum](https://unsplash.com/photos/a-slice-of-pizza-with-melted-cheese-being-lifted-kpz1Y1tikGM) |
+| margherita | [Aurélien Lemasson-Théobald](https://unsplash.com/photos/round-cooked-pizza-x00CzBt4Dfk) |
 | quatre-fromages | [Ivan Torres](https://unsplash.com/photos/cheese-pizza-with-tomatoes-and-rosemary-MQUqbmszGGM) |
 | pizza-pepperoni | [Husien Bisky](https://unsplash.com/photos/a-whole-pepperoni-pizza-on-a-dark-background-fHX9cScxh4o) |
 | burger | [Louis Hansel](https://unsplash.com/photos/cheese-burger-t9Y3a9O6XNY) |
@@ -97,7 +108,7 @@ Les photos de la démonstration proviennent d’[Unsplash](https://unsplash.com)
 
 ### Crédits typographiques
 
-Les polices sont servies par l’application depuis `public/assets/fonts/`, sans service externe. [Archivo](https://github.com/Omnibus-Type/Archivo) pour les titres et [Readex Pro](https://github.com/ThomasJockin/readexpro) pour le texte et l’arabe sont distribuées sous [SIL Open Font License 1.1](https://openfontlicense.org). Les licences accompagnent les fichiers dans le même dossier.
+La carte associe Newsreader et Aref Ruqaa pour les titres en français et en arabe, Figtree et Readex Pro pour le texte et les prix. La mention manuscrite du chef utilise La Belle Aurore. L’espace équipe reprend ces mêmes polices. L’application sert les polices depuis `public/assets/fonts/`, où chaque famille est accompagnée de sa [licence SIL Open Font License 1.1](https://openfontlicense.org).
 
 ## Configuration du serveur
 

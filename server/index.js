@@ -40,13 +40,13 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-async function body(req) {
+async function body(req, maxSize = 65536) {
   if (!req.headers['content-type']?.startsWith('application/json')) throw new AppError(415, 'Requête JSON attendue.');
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 65536) throw new AppError(413, 'Requête trop volumineuse.');
+    if (size > maxSize) throw new AppError(413, 'Requête trop volumineuse.');
     chunks.push(chunk);
   }
   let value;
@@ -82,6 +82,13 @@ async function api(req, res, url) {
     if (!trustedOrigins.has(req.headers.origin)) throw new AppError(403, 'Origine de la requête refusée.');
   }
   if (method === 'GET' && path === '/api/menu') return json(res, 200, store.menu(url.searchParams.get('table')));
+  const photo = path.match(/^\/api\/menu\/photos\/([a-f0-9]{64})$/);
+  if (method === 'GET' && photo) {
+    const jpeg = store.photo(photo[1]);
+    if (!jpeg) throw new AppError(404, 'Photo introuvable.');
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' });
+    return res.end(jpeg);
+  }
   if (method === 'POST' && path === '/api/tickets') {
     limit('ticket:' + address, 60);
     return json(res, 201, store.createTicket(await body(req)));
@@ -137,7 +144,7 @@ async function api(req, res, url) {
   }
   if (path === '/api/manage' && method === 'POST') {
     const user = requireUser(req, 'manage');
-    return json(res, 200, store.managerAction(await body(req), user));
+    return json(res, 200, store.managerAction(await body(req, 1280000), user));
   }
   const tableQR = path.match(/^\/api\/tables\/([a-f0-9]{24})\/qr$/);
   if (tableQR && method === 'GET') {

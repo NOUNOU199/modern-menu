@@ -17,7 +17,6 @@ export const demoAccounts = [
 ];
 export const demoPassword = 'ModernMenuDemo30';
 export const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'));
-const products = new Map(catalog.products.map(item => [item.id, item]));
 const roles = ['manager', 'cashier', 'floor', 'both', 'kitchen'];
 const random = (bytes = 24) => randomBytes(bytes).toString('hex');
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -74,6 +73,10 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), expires_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS stock (item_id TEXT PRIMARY KEY, available INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS menu_items (
+      id TEXT PRIMARY KEY, data TEXT NOT NULL, revision INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS menu_photos (hash TEXT PRIMARY KEY, jpeg BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tickets (
       token TEXT PRIMARY KEY, short_code TEXT NOT NULL UNIQUE, request_id TEXT NOT NULL UNIQUE,
@@ -161,29 +164,109 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       JOIN rooms r ON r.id=t.room_id WHERE t.token=?`, token);
   }
 
-  function menu(tableToken) {
+  // Edits belong to this restaurant's database. Untouched dishes still follow catalog.json.
+  function products() {
+    const list = new Map(catalog.products.map(item => [item.id, {
+      ...item, featured: restaurant.featured.includes(item.id), revision: 0, archived: false
+    }]));
+    for (const row of all('SELECT * FROM menu_items ORDER BY rowid')) {
+      list.set(row.id, { ...parse(row.data), id: row.id, revision: row.revision });
+    }
     const unavailable = new Set(all('SELECT item_id FROM stock WHERE available=0').map(row => row.item_id));
+    for (const item of list.values()) item.available = !unavailable.has(item.id);
+    return list;
+  }
+
+  function menu(tableToken) {
+    const demoTable = demo && !tableToken
+      ? get('SELECT token,label FROM dining_tables WHERE active=1 ORDER BY id LIMIT 1')
+      : undefined;
     return {
       ...catalog,
-      products: catalog.products.map(item => ({ ...item, available: !unavailable.has(item.id) })),
+      products: [...products().values()].filter(item => !item.archived),
       settings: settings(),
       table: tableFor(tableToken) ?? null,
       invalidTable: Boolean(tableToken && !tableFor(tableToken)),
-      demoTable: demo && !tableToken ? get('SELECT token FROM dining_tables WHERE active=1 ORDER BY id LIMIT 1')?.token : undefined
+      demoTable: demoTable?.token,
+      demoTableLabel: demoTable?.label
     };
   }
 
-  function availability(itemId) {
-    if (!products.has(itemId)) fail(404, 'Article inconnu.');
-    return get('SELECT available FROM stock WHERE item_id=?', itemId)?.available !== 0;
+  function price(value, minimum = 0) {
+    if (!Number.isSafeInteger(value) || value < minimum || value > 999999) {
+      fail(400, 'Indiquez un prix entier entre ' + minimum + ' et 999 999 DA.');
+    }
+    return value;
+  }
+
+  function savePhoto(photo) {
+    if (photo === null) return null;
+    if (typeof photo !== 'string' || !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(photo)) fail(400, 'Photo invalide.');
+    const jpeg = Buffer.from(photo.slice(photo.indexOf(',') + 1), 'base64');
+    if (jpeg.length < 100 || jpeg.length > 900000 || jpeg.readUInt16BE() !== 0xffd8 || jpeg.readUInt16BE(jpeg.length - 2) !== 0xffd9) {
+      fail(400, 'La photo doit être un JPEG de moins de 900 Ko.');
+    }
+    const hash = digest(jpeg);
+    run('INSERT OR IGNORE INTO menu_photos VALUES (?,?)', hash, jpeg);
+    return '/api/menu/photos/' + hash;
+  }
+
+  function updateDish(input) {
+    const current = products();
+    const existing = current.get(input.itemId);
+    if (!existing && (input.itemId !== undefined || input.action !== 'dish')) fail(404, 'Article inconnu.');
+    if (existing && (input.action !== 'stock' || input.revision !== undefined) && input.revision !== existing.revision) {
+      fail(409, 'Ce plat a été modifié sur un autre appareil. Rouvrez sa fiche pour voir la dernière version.');
+    }
+    const id = existing?.id ?? 'plat-' + random(9);
+    const revision = (existing?.revision ?? 0) + 1;
+    let item = existing;
+    if (input.action === 'dish') {
+      if (!catalog.categories.some(group => group.id === input.category)) fail(400, 'Catégorie inconnue.');
+      if (!Array.isArray(input.extras) || input.extras.length > 20) fail(400, 'Ajoutez au maximum 20 suppléments.');
+      const ids = new Set();
+      const extras = input.extras.map(extra => {
+        const extraId = extra?.id ?? random(8);
+        if (!extra || ids.has(extraId) || (extra.id != null && !existing?.extras.some(e => e.id === extraId))) {
+          fail(400, 'Supplément invalide.');
+        }
+        ids.add(extraId);
+        return {
+          id: extraId, fr: clean(extra.fr, 65, 'Nom du supplément requis.'),
+          ar: clean(extra.ar, 65, 'Nom arabe du supplément requis.'), price: price(extra.price)
+        };
+      });
+      const image = input.photo === undefined ? existing?.image ?? null : savePhoto(input.photo);
+      if (typeof input.featured !== 'boolean' || (input.featured && !image)) fail(400, 'Ajoutez une photo pour la sélection du chef.');
+      item = {
+        fr: clean(input.fr, 90, 'Nom du plat requis.'), ar: clean(input.ar, 90, 'Nom arabe du plat requis.'),
+        category: input.category, price: price(input.price, 1), image, extras, featured: input.featured,
+        archived: existing?.archived ?? false
+      };
+    } else if (input.action === 'archive') {
+      if (typeof input.archived !== 'boolean') fail(400, 'Action invalide.');
+      item = { ...existing, archived: input.archived };
+    }
+    if (input.action !== 'archive') {
+      if (typeof input.available !== 'boolean') fail(400, 'Disponibilité invalide.');
+      run('INSERT INTO stock VALUES (?,?) ON CONFLICT(item_id) DO UPDATE SET available=excluded.available', id, Number(input.available));
+    }
+    const { fr, ar, category, image, extras, featured, archived } = item;
+    const data = JSON.stringify({ fr, ar, category, price: item.price, image, extras, featured, archived });
+    run('INSERT INTO menu_items VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,revision=excluded.revision', id, data, revision);
+    return { ok: true, id, revision };
   }
 
   function validateLines(items) {
     if (!Array.isArray(items) || items.length < 1 || items.length > 60) fail(400, 'Ajoutez entre 1 et 60 lignes au ticket.');
+    const current = products();
     return items.map(input => {
-      const item = products.get(input?.itemId);
-      if (!item) fail(400, 'Un article ne figure plus au menu.');
-      if (!availability(item.id)) fail(409, item.fr + ' est momentanément indisponible.');
+      const item = current.get(input?.itemId);
+      if (!item || item.archived) fail(409, 'Un article ne figure plus au menu.');
+      if (!item.available) fail(409, item.fr + ' est momentanément indisponible.');
+      if (input.revision !== undefined && input.revision !== item.revision) {
+        fail(409, 'La carte a changé. Vérifiez les articles et le total avant de confirmer.');
+      }
       if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 30) fail(400, 'La quantité doit être comprise entre 1 et 30.');
       const selected = input.extras ?? [];
       if (!Array.isArray(selected) || new Set(selected).size !== selected.length || selected.length > item.extras.length) fail(400, 'Suppléments invalides.');
@@ -201,7 +284,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
 
   const totalFor = lines => lines.reduce((sum, item) => sum + item.total, 0);
   const displayLines = json => parse(json).map(line => line.image === undefined
-    ? { ...line, image: products.get(line.itemId)?.image ?? null }
+    ? { ...line, image: products().get(line.itemId)?.image ?? null }
     : line);
   const orderLines = row => displayLines(row.lines).map(line => ({
     ...line,
@@ -270,6 +353,10 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
     if (!get('SELECT active FROM dining_tables WHERE id=?', ticket.table_id)?.active) fail(409, 'Cette table est inactive.');
   }
 
+  function availableIds() {
+    return new Set([...products().values()].filter(item => item.available && !item.archived).map(item => item.id));
+  }
+
   function scan(value) {
     const raw = clean(value, 140, 'Scannez le ticket ou saisissez son code.');
     const code = raw.replace(/^STF-T:/i, '').replace(/\s+/g, '');
@@ -280,9 +367,10 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
     if (existing) return { order: orderData(existing), existing: true };
     requirePendingTicket(ticket);
     const preview = ticketData(ticket);
+    const available = availableIds();
     return { ticket: {
       ...preview,
-      lines: preview.lines.map(line => ({ ...line, available: availability(line.itemId) }))
+      lines: preview.lines.map(line => ({ ...line, available: available.has(line.itemId) }))
     } };
   }
 
@@ -321,8 +409,9 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       requirePendingTicket(ticket);
       const original = parse(ticket.lines);
       const lines = modifyLines(original, input);
+      const available = availableIds();
       for (const line of lines) {
-        if (!availability(line.itemId)) fail(400, line.fr + ' est indisponible. Retirez cet article avant de lancer la commande.');
+        if (!available.has(line.itemId)) fail(400, line.fr + ' est indisponible. Retirez cet article avant de lancer la commande.');
       }
       const now = Date.now();
       const { lastInsertRowid: id } = run(`INSERT INTO orders(ticket_token,table_id,lines,total,status,created_at,updated_at)
@@ -428,7 +517,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       ORDER BY o.id DESC`, Date.now() - 24 * 60 * 60 * 1000)
       .filter(order => actor.role !== 'kitchen' || inService(order.status)).map(orderData);
     return { rooms, tables, orders, ...(manage && {
-      catalogue: menu().products, settings: settings(),
+      catalogue: [...products().values()], categories: catalog.categories, settings: settings(),
       accounts: all('SELECT id,email,name,role,active FROM accounts ORDER BY id')
     }) };
   }
@@ -470,12 +559,12 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
   }
 
   function managerAction(input, actor) {
+    if (!capabilities(actor.role).manage) fail(403, 'Accès réservé au gérant.');
     switch (input.action) {
+      case 'dish':
+      case 'archive':
       case 'stock':
-        availability(input.itemId);
-        if (typeof input.available !== 'boolean') fail(400, 'Disponibilité invalide.');
-        run('INSERT INTO stock VALUES (?,?) ON CONFLICT(item_id) DO UPDATE SET available=excluded.available', input.itemId, Number(input.available));
-        break;
+        return transaction(() => updateDish(input));
       case 'room': {
         const name = clean(input.name, 40, 'Indiquez le nom de la salle.');
         if (get('SELECT id FROM rooms WHERE name=?', name)) fail(409, 'Cette salle existe déjà.');
@@ -525,6 +614,8 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
   }
 
   return {
+    photo: hash => get('SELECT jpeg FROM menu_photos WHERE hash=?', hash)?.jpeg,
+    close: () => db.close(),
     signIn, userFor, signOut: token => token && run('DELETE FROM sessions WHERE token_hash=?', digest(token)),
     menu, createTicket, invalidateTicket, ticket: token => ticketData(get('SELECT * FROM tickets WHERE token=?', token)),
     scan, launch, findOrder, updateOrder, overview, stats, managerAction
