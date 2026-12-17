@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import jsQR from 'jsqr';
-import { api, Dialog, money, Toast, useNotice } from './shared.jsx';
+import { api, Dialog, enableTapMarkers, money, Toast, useNotice } from './shared.jsx';
 import { capabilities } from '../shared/order.js';
 import restaurant from '../server/restaurant.json';
 document.title = restaurant.name + ' · Espace équipe';
@@ -331,4 +331,5 @@ function Admin() {
   </>;
 }
 
+enableTapMarkers();
 createRoot(document.getElementById('admin-app')).render(<Admin />);

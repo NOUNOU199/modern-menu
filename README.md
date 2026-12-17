@@ -35,6 +35,8 @@ La démonstration initialise une salle de 30 tables, le catalogue de 28 articles
 
 Le suivi distingue les commandes **Partiellement prête** et **Partiellement servie** et indique les quantités par article. Le paiement est enregistré dans l’application. Les règlements de démonstration sont fictifs.
 
+Pour filmer l’écran, ajouter `?taps` à l’adresse du menu ou de l’espace équipe : chaque toucher affiche un repère rond jusqu’à la fin de la session. `?taps=0` le retire.
+
 ## Organisation du projet
 
 | Dossier | Contenu |
@@ -54,7 +56,7 @@ Deux fichiers suffisent pour configurer un nouveau restaurant. Relancer le serve
 | [server/restaurant.json](server/restaurant.json) | Nom en français et en arabe, monogramme, logo, accroche, texte d’introduction, adresse, catégorie affichée par défaut, plats mis en avant et lien Instagram |
 | [server/catalog.json](server/catalog.json) | Catégories, plats, prix en dinars, photos et suppléments |
 
-Les photos des plats sont dans `public/assets/menu/`, au format WebP rond sur fond transparent, 560 × 560 px. Le logo est dans `public/assets/logo.svg`.
+Les photos des plats sont dans `public/assets/menu/`, au format WebP rond sur fond transparent, 560 × 560 px. Le logo est dans `public/assets/logo-comptoir.svg`.
 
 La version personnalisée pour Staifi Grill se trouve sur la branche [`staifi-grill`](https://github.com/NOUNOU199/modern-menu/tree/staifi-grill).
 
@@ -92,6 +94,10 @@ Les photos de la démonstration proviennent d’[Unsplash](https://unsplash.com)
 | cafe | [Mockup Graphics](https://unsplash.com/photos/white-ceramic-mug-with-brown-liquid-gkzFuyAeXeY) |
 | eau | [Giorgio Trovato](https://unsplash.com/photos/clear-drinking-glass-on-white-table-rCzy18K9hq0) |
 | soda | [Giorgio Trovato](https://unsplash.com/photos/clear-glass-bottle-with-red-and-silver-cap-b3KavKHLrMU) |
+
+### Crédits typographiques
+
+Les polices sont servies par l’application depuis `public/assets/fonts/`, sans service externe. [Archivo](https://github.com/Omnibus-Type/Archivo) pour les titres et [Readex Pro](https://github.com/ThomasJockin/readexpro) pour le texte et l’arabe sont distribuées sous [SIL Open Font License 1.1](https://openfontlicense.org). Les licences accompagnent les fichiers dans le même dossier.
 
 ## Configuration du serveur
 

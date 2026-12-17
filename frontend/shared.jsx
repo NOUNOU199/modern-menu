@@ -5,6 +5,32 @@ export const money = value => new Intl.NumberFormat('fr-DZ').format(value) + ' D
 export const time = value => new Intl.DateTimeFormat('fr-DZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' }).format(value);
 export const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 export const orderStatus = order => order.paidAt ? 'paid' : order.status;
+export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Recording aid for demo videos: open any page with ?taps (remembered for the tab, ?taps=0 turns it off)
+// to show a soft circle where each press lands. Markers use the top layer so they also appear above open dialogs.
+export function enableTapMarkers() {
+  let enabled = false;
+  try {
+    const flag = new URLSearchParams(location.search).get('taps');
+    if (flag !== null) sessionStorage.setItem('modern-menu-taps', flag === '0' ? '0' : '1');
+    enabled = sessionStorage.getItem('modern-menu-taps') === '1';
+  } catch {}
+  if (!enabled) return;
+  addEventListener('pointerdown', event => {
+    const marker = document.createElement('span');
+    marker.className = 'tap-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    marker.style.left = event.clientX + 'px';
+    marker.style.top = event.clientY + 'px';
+    document.body.append(marker);
+    if (marker.showPopover) {
+      marker.popover = 'manual';
+      marker.showPopover();
+    }
+    setTimeout(() => marker.remove(), 700);
+  }, { capture: true, passive: true });
+}
 
 export async function api(url, input) {
   const response = await fetch(url, input === undefined ? undefined : {
