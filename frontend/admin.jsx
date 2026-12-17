@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import jsQR from 'jsqr';
 import { api, Dialog, money, Toast, useNotice } from './shared.jsx';
 import { capabilities } from '../shared/order.js';
+import restaurant from '../server/restaurant.json';
+document.title = restaurant.name + ' · Espace équipe';
 import { DeductItem, EditOrder, OrderDetails } from './admin-order.jsx';
 import { actions, formData, Kitchen, Login, Orders, roleLabels, Sales, Settings, Tables } from './admin-views.jsx';
 
@@ -283,7 +285,7 @@ function Admin() {
         !user ? <Login demo={demo} error={error} busy={busy} onLogin={login} /> :
         <div className="dashboard">
           <aside className="sidebar">
-            <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="46" height="46" /><span>Modern Menu</span></a>
+            <a className="brand" href="/"><img src={restaurant.logo} alt="" width="46" height="46" /><span>{restaurant.name}</span></a>
             <nav className="admin-nav" aria-label="Espace équipe">
               {pages.filter(([, , , allowed]) => !allowed || allowed(user.role)).map(([id, label, hint]) =>
                 <button type="button" key={id} aria-current={view === id ? 'page' : undefined} onClick={() => selectView(id)}>

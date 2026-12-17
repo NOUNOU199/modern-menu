@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Le Comptoir">
+  <circle cx="60" cy="60" r="56" fill="#a92127"/>
+  <circle cx="60" cy="60" r="47" fill="none" stroke="#f3bf69" stroke-width="2.5" stroke-dasharray="2 5"/>
+  <text x="60" y="73" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#fff0d8" letter-spacing="-1">LC</text>
+</svg>

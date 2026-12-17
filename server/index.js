@@ -167,8 +167,8 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, publicOrigin);
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (!['GET', 'HEAD'].includes(req.method)) throw new AppError(405, 'Méthode non autorisée.');
-    const asset = url.pathname.match(/^\/assets\/([a-zA-Z0-9._-]+\.(?:webp|woff2))$/);
-    const entry = staticFiles[url.pathname] ?? (asset && ['public/assets/' + asset[1], asset[1].endsWith('.woff2') ? 'font/woff2' : 'image/webp']);
+    const asset = url.pathname.match(/^\/assets\/((?:menu\/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(webp|woff2|svg))$/);
+    const entry = staticFiles[url.pathname] ?? (asset && ['public/assets/' + asset[1], assetTypes[asset[2]]]);
     if (!entry) throw new AppError(404, 'Page introuvable.');
     let data;
     try { data = await readFile(entry[0]); }
@@ -185,6 +185,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
+const assetTypes = { webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml' };
 const frontend = demo ? await context(buildOptions) : null;
 try {
   if (frontend) {

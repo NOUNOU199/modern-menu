@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import restaurant from '../server/restaurant.json';
 
 export const money = value => new Intl.NumberFormat('fr-DZ').format(value) + ' DA';
 export const time = value => new Intl.DateTimeFormat('fr-DZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' }).format(value);
@@ -64,7 +65,7 @@ export function Dialog({ id, className, open, title, closeLabel = 'Fermer', onCl
 
 export function DishThumbnail({ src }) {
   return <span className="dish-thumbnail" aria-hidden="true">
-    {src ? <img src={src} alt="" width="64" height="64" decoding="async" /> : 'MM'}
+    {src ? <img src={src} alt="" width="64" height="64" decoding="async" /> : restaurant.monogram}
   </span>;
 }
 

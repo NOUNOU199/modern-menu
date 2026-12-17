@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import catalog from '../server/catalog.json';
+import restaurant from '../server/restaurant.json';
 import { api, Dialog, DishThumbnail, money, orderStatus, readStorage, TicketLines, Toast, uid, useNotice } from './shared.jsx';
 
 const words = {
   fr: {
-    navMenu:'La carte', ticket:'Mon ticket', hero:['Le goût', 'du gril.'],
-    intro:'Grillades, mélanges et spécialités maison. Composez votre ticket directement à table.',
-    browse:'Voir la carte', houseMix:'Le Mélange', catalogue:'La carte', location:'Les Eucalyptus, Alger', team:'Espace équipe',
-    featured:'Plats et grillades à la une',
+    navMenu:'La carte', ticket:'Mon ticket', hero:restaurant.hero.fr,
+    intro:restaurant.intro.fr,
+    browse:'Voir la carte', catalogue:'La carte', location:restaurant.location.fr, team:'Espace équipe',
+    featured:restaurant.featuredTitle.fr,
     search:'Rechercher un plat', unavailable:'Épuisé', add:'Ajouter', empty:'Votre ticket est vide.', all:'Tout',
     noResults:'Aucun plat ne correspond à cette recherche.', table:'Table', scanFirst:'Scannez le QR de votre table pour créer un ticket.',
     create:'Créer mon ticket', ticketTotal:'Total', choices:'Suppléments', quantity:'Quantité', close:'Fermer',
@@ -19,10 +21,10 @@ const words = {
     ready:'Prête', partialServed:'Partiellement servie', served:'Servie', cancelled:'Annulée', paid:'Encaissée', deducted:'non reçu(s)'
   },
   ar: {
-    navMenu:'القائمة', ticket:'طلبي', hero:['نكهة', 'الشواء.'],
-    intro:'مشاوي وأطباق وتخصصات الدار. حضّر تذكرتك مباشرة من طاولتك.',
-    browse:'عرض القائمة', houseMix:'الميلونج', catalogue:'القائمة', location:'الكاليتوس، الجزائر', team:'فضاء الفريق',
-    featured:'أطباق ومشاوي مميزة',
+    navMenu:'القائمة', ticket:'طلبي', hero:restaurant.hero.ar,
+    intro:restaurant.intro.ar,
+    browse:'عرض القائمة', catalogue:'القائمة', location:restaurant.location.ar, team:'فضاء الفريق',
+    featured:restaurant.featuredTitle.ar,
     search:'ابحث عن طبق', unavailable:'نفد', add:'أضف', empty:'تذكرتك فارغة.', all:'الكل',
     noResults:'لم نجد طبقاً مطابقاً.', table:'الطاولة', scanFirst:'امسح رمز طاولتك لإنشاء تذكرة.',
     create:'أنشئ تذكرتي', ticketTotal:'المجموع', choices:'إضافات', quantity:'الكمية', close:'إغلاق',
@@ -36,9 +38,10 @@ const words = {
 };
 
 const tableToken = new URLSearchParams(location.search).get('table');
-const featuredIds = ['melange', 'carte-24', 'carte-40', 'carte-01', 'carte-26',
-  'carte-11', 'carte-21', 'carte-09', 'carte-37', 'carte-42'];
-const fallbackDish = { id: 'melange', image: '/assets/hero.webp', price: 300 };
+const featuredIds = restaurant.featured;
+const staticFeatured = featuredIds.map(id => catalog.products.find(item => item.id === id)).filter(item => item?.image);
+const [brandFirst, ...brandRest] = restaurant.name.split(' ');
+document.title = restaurant.name + ' · La carte';
 const statusNames = {
   preparation: 'preparing', partiellement_prete: 'partialReady', prete: 'ready', partiellement_servie: 'partialServed',
   servie: 'served', annulee: 'cancelled', paid: 'paid'
@@ -85,14 +88,14 @@ function Featured({ dishes, copy, name }) {
         if (event.target === event.currentTarget && event.propertyName === 'transform' && index === count) setIndex(0);
       }}>
         {slides.map((item, position) => <div className="featured-slide" key={position === count ? 'loop-start' : item.id}>
-          <img src={(position === 0 || position === count) && item.id === 'melange' ? '/assets/hero.webp' : item.image}
+          <img src={item.image}
             alt="" draggable={false} width="620" height="620" loading={position < 2 ? 'eager' : 'lazy'} decoding="async"
             fetchPriority={position === 0 ? 'high' : undefined} />
         </div>)}
       </div>
     </div>
     <div className="featured-caption">
-      <strong className="featured-name">{dish.id === 'melange' ? copy.houseMix : name(dish)}</strong>
+      <strong className="featured-name">{name(dish)}</strong>
       <span className="featured-price" dir="ltr">{money(dish.price)}</span>
     </div>
   </section>;
@@ -102,7 +105,7 @@ function DishCard({ item, lang, copy, name, open }) {
   const secondary = lang === 'fr' ? 'ar' : 'fr';
   return <article className="dish">
     <button type="button" className="dish-photo" onClick={open} aria-label={name(item)} disabled={!item.available}>
-      {item.image ? <img src={item.image} loading="lazy" decoding="async" alt="" width="320" height="240" /> : <span className="photo-mark">SG</span>}
+      {item.image ? <img src={item.image} loading="lazy" decoding="async" alt="" width="320" height="240" /> : <span className="photo-mark">{restaurant.monogram}</span>}
     </button>
     <div className="dish-copy">
       <div><h3>{name(item)}</h3><p className="dish-other" lang={secondary}>{item[secondary]}</p></div>
@@ -198,7 +201,7 @@ function Menu() {
   const [lang, setLang] = useState(() => localStorage.getItem('modern-menu-language') === 'ar' ? 'ar' : 'fr');
   const [menu, setMenu] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [category, setCategory] = useState('plats');
+  const [category, setCategory] = useState(restaurant.defaultCategory ?? 'all');
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState(() => {
     const saved = readStorage(localStorage, 'modern-menu-cart', []);
@@ -341,7 +344,7 @@ function Menu() {
   const modalTitle = panel?.type === 'product' ? name(panel.item) : panel?.type === 'ticket' && ticket?.order ? copy.created : copy.ticket;
   return <>
     <header className="menu-header">
-      <a className="brand" href="#accueil" aria-label="Modern Menu"><img src="/assets/logo.webp" alt="" width="53" height="53" /><span>Modern<span> Menu</span></span></a>
+      <a className="brand" href="#accueil" aria-label={restaurant.name}><img src={restaurant.logo} alt="" width="53" height="53" /><span>{brandFirst}{brandRest.length > 0 && <span> {brandRest.join(' ')}</span>}</span></a>
       <nav className="menu-nav" aria-label={copy.navMenu}><a href="#carte">{copy.navMenu}</a></nav>
       <div className="header-controls"><button className="lang-switch" type="button" lang={lang === 'fr' ? 'ar' : 'fr'}
         onClick={() => setLang(lang === 'fr' ? 'ar' : 'fr')}>{lang === 'fr' ? 'العربية' : 'Français'}</button></div>
@@ -349,7 +352,7 @@ function Menu() {
     <main id="accueil">
       <section className="menu-hero">
         <div className="hero-copy">
-          <p className="hero-ar" lang="ar" dir="rtl">القائمة العصرية</p>
+          <p className="hero-ar" lang="ar" dir="rtl">{restaurant.nameAr}</p>
           <h1>{copy.hero[0]}<br />{copy.hero[1]}</h1>
           <p className="hero-description">{copy.intro}</p>
           <div className="hero-actions">
@@ -357,7 +360,7 @@ function Menu() {
             {menu && <span className="hero-table">{menu.demoTable ? <a className="demo-link" href={'/?table=' + menu.demoTable}>{copy.demoTable}</a> : tableLabel}</span>}
           </div>
         </div>
-        <Featured dishes={featured.length ? featured : [fallbackDish]} copy={copy} name={name} />
+        <Featured dishes={featured.length ? featured : staticFeatured} copy={copy} name={name} />
       </section>
       <section id="carte" className="catalogue">
         <div className="catalogue-title">
@@ -380,7 +383,7 @@ function Menu() {
       </section>
     </main>
     <footer id="restaurant" className="menu-footer">
-      <div><h2>Modern Menu</h2><p>{copy.location}</p></div>
+      <div><h2>{restaurant.name}</h2><p>{copy.location}</p></div>
       <div id="contact">{menu?.settings.hours && <p>{menu.settings.hours}</p>}
         {menu?.settings.phone && <a href={'tel:' + menu.settings.phone}>{copy.call}</a>}
         {menu?.settings.directions && <a href={menu.settings.directions}>{copy.directions}</a>}

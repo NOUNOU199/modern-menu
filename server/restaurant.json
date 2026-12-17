@@ -1,0 +1,16 @@
+{
+  "name": "Le Comptoir",
+  "nameAr": "لو كونتوار",
+  "monogram": "LC",
+  "logo": "/assets/logo.svg",
+  "location": { "fr": "Restaurant de démonstration · Alger", "ar": "مطعم تجريبي · الجزائر" },
+  "hero": { "fr": ["Bien manger,", "sans attendre."], "ar": ["أكل طيب،", "بلا انتظار."] },
+  "intro": {
+    "fr": "Grillades, plats maison, pizzas et burgers. Composez votre commande directement depuis votre table.",
+    "ar": "مشاوي، أطباق الدار، بيتزا وبرجر. حضّر طلبك مباشرة من طاولتك."
+  },
+  "featuredTitle": { "fr": "Les incontournables", "ar": "أطباق مميزة" },
+  "defaultCategory": "grillades",
+  "featured": ["assiette-mixte", "couscous", "brochettes-viande", "burger", "margherita", "dorade", "cotelettes", "chawarma"],
+  "instagram": ""
+}

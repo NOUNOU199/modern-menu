@@ -2,6 +2,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import restaurant from './restaurant.json' with { type: 'json' };
 import { capabilities, inService, lineProgress, servingStatus, unitPrice } from '../shared/order.js';
 
 export { capabilities } from '../shared/order.js';
@@ -119,7 +120,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
         run('INSERT INTO dining_tables(room_id, label, token) VALUES (?,?,?)', room, String(n).padStart(2, '0'), random(12));
       }
     }
-    run('INSERT OR IGNORE INTO settings(id,data) VALUES (1,?)', JSON.stringify({ phone: '', directions: '', hours: '', instagram: 'https://www.instagram.com/staifi_grill/' }));
+    run('INSERT OR IGNORE INTO settings(id,data) VALUES (1,?)', JSON.stringify({ phone: '', directions: '', hours: '', instagram: restaurant.instagram }));
     if (demo) {
       for (const account of demoAccounts) {
         if (!get('SELECT id FROM accounts WHERE email=?', account.email)) {

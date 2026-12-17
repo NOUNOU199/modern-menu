@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { inService, lineProgress } from '../shared/order.js';
 import { money, orderStatus, time } from './shared.jsx';
+import catalog from '../server/catalog.json';
+import restaurant from '../server/restaurant.json';
 
 export const roleLabels = { manager: 'Gérant', cashier: 'Caissier', floor: 'Salle', both: 'Salle et caisse', kitchen: 'Cuisine' };
 export const actions = {
@@ -22,9 +24,9 @@ export function Pill({ order }) {
 export function Login({ demo, onLogin, busy, error }) {
   return <main className="login-layout">
     <section className="login-art">
-      <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="60" height="60" /><span>Modern Menu</span></a>
-      <div><p lang="ar" dir="rtl">القائمة العصرية</p><h1>Espace<br />équipe.</h1></div>
-      <img className="login-plate" src="/assets/hero.webp" alt="" width="450" height="450" />
+      <a className="brand" href="/"><img src={restaurant.logo} alt="" width="60" height="60" /><span>{restaurant.name}</span></a>
+      <div><p lang="ar" dir="rtl">{restaurant.nameAr}</p><h1>Espace<br />équipe.</h1></div>
+      <img className="login-plate" src={'/assets/menu/' + restaurant.featured[0] + '.webp'} alt="" width="450" height="450" />
     </section>
     <section className="login-panel"><div className="login-content">
       <a className="text-button menu-return" href="/">Voir le menu public</a>
@@ -161,7 +163,7 @@ export function Orders({ orders, openScanner, openOrder }) {
   </>;
 }
 
-const categories = { plats: 'Plats', salades: 'Salades', grillades: 'Grillades', pizzas: 'Pizzas', sandwichs: 'Sandwichs', boissons: 'Boissons' };
+const categories = Object.fromEntries(catalog.categories.map(category => [category.id, category.fr]));
 const settingsTabs = [['tables', 'Tables et QR'], ['menu', 'Disponibilités'], ['team', 'Équipe'], ['info', 'Restaurant']];
 
 function SalesTable({ headers, rows }) {
