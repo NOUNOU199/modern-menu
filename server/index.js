@@ -9,16 +9,16 @@ import { createStore, capabilities, AppError, demoAccounts, demoPassword } from 
 
 const demo = process.argv.includes('--demo');
 const previewId = demo ? createHash('sha256').update(import.meta.url).digest('hex') : undefined;
-const host = process.env.STAIFI_HOST ?? '127.0.0.1';
-const port = Number(process.env.STAIFI_PORT ?? 4173);
-const publicOrigin = new URL(process.env.STAIFI_PUBLIC_URL ?? 'http://localhost:' + port).origin;
+const host = process.env.MODERN_MENU_HOST ?? '127.0.0.1';
+const port = Number(process.env.MODERN_MENU_PORT ?? 4173);
+const publicOrigin = new URL(process.env.MODERN_MENU_PUBLIC_URL ?? 'http://localhost:' + port).origin;
 if (demo && !['127.0.0.1', 'localhost', '::1'].includes(host)) throw new Error('Demo accounts are available on loopback only.');
 
 const store = createStore({
-  filename: resolve(process.env.STAIFI_DB ?? (demo ? 'data/demo.sqlite' : 'data/staifi.sqlite')),
-  demo, managerEmail: process.env.STAIFI_MANAGER_EMAIL, managerPassword: process.env.STAIFI_MANAGER_PASSWORD
+  filename: resolve(process.env.MODERN_MENU_DB ?? (demo ? 'data/demo.sqlite' : 'data/modern-menu.sqlite')),
+  demo, managerEmail: process.env.MODERN_MENU_MANAGER_EMAIL, managerPassword: process.env.MODERN_MENU_MANAGER_PASSWORD
 });
-const cookieName = 'staifi_session';
+const cookieName = 'modern_menu_session';
 const cookies = 'Path=/; HttpOnly; SameSite=Strict' + (publicOrigin.startsWith('https:') ? '; Secure' : '');
 const rate = new Map();
 
@@ -200,7 +200,7 @@ try {
 
 server.on('error', async error => {
   const message = error.code === 'EADDRINUSE'
-    ? `Le port ${port} est déjà utilisé. Arrêtez le serveur qui l’occupe ou choisissez un autre STAIFI_PORT.`
+    ? `Le port ${port} est déjà utilisé. Arrêtez le serveur qui l’occupe ou choisissez un autre MODERN_MENU_PORT.`
     : error.message;
   console.error(message);
   process.send?.({ error: message });
@@ -209,6 +209,6 @@ server.on('error', async error => {
 });
 
 server.listen(port, host, () => {
-  console.log('Staifi Grill · ' + publicOrigin + ' · ' + (demo ? 'V0 démo' : 'serveur'));
+  console.log('Modern Menu · ' + publicOrigin + ' · ' + (demo ? 'V0 démo' : 'serveur'));
   process.send?.({ url: publicOrigin });
 });

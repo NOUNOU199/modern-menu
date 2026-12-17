@@ -64,7 +64,7 @@ export function Dialog({ id, className, open, title, closeLabel = 'Fermer', onCl
 
 export function DishThumbnail({ src }) {
   return <span className="dish-thumbnail" aria-hidden="true">
-    {src ? <img src={src} alt="" width="64" height="64" decoding="async" /> : 'SG'}
+    {src ? <img src={src} alt="" width="64" height="64" decoding="async" /> : 'MM'}
   </span>;
 }
 

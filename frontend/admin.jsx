@@ -122,7 +122,7 @@ function TableQR({ table, room }) {
       <img src={src} width="270" height="270" alt={'QR de la table ' + table.label} /><p>Scannez pour ouvrir la carte</p>
     </div>
     <div className="action-list">
-      <a className="button button-dark" href={src} download={'staifi-table-' + table.label + '.png'}>Télécharger le QR</a>
+      <a className="button button-dark" href={src} download={'modern-menu-table-' + table.label + '.png'}>Télécharger le QR</a>
       <button className="button button-light" type="button" onClick={() => window.print()}>Imprimer</button>
       <a className="text-button" href={'/?table=' + table.token}>Ouvrir la carte</a>
     </div>
@@ -283,7 +283,7 @@ function Admin() {
         !user ? <Login demo={demo} error={error} busy={busy} onLogin={login} /> :
         <div className="dashboard">
           <aside className="sidebar">
-            <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="46" height="46" /><span>Staifi Grill</span></a>
+            <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="46" height="46" /><span>Modern Menu</span></a>
             <nav className="admin-nav" aria-label="Espace équipe">
               {pages.filter(([, , , allowed]) => !allowed || allowed(user.role)).map(([id, label, hint]) =>
                 <button type="button" key={id} aria-current={view === id ? 'page' : undefined} onClick={() => selectView(id)}>

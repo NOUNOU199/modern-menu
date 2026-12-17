@@ -22,8 +22,8 @@ export function Pill({ order }) {
 export function Login({ demo, onLogin, busy, error }) {
   return <main className="login-layout">
     <section className="login-art">
-      <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="60" height="60" /><span>Staifi Grill</span></a>
-      <div><p lang="ar" dir="rtl">شواي السطايفي</p><h1>Espace<br />équipe.</h1></div>
+      <a className="brand" href="/"><img src="/assets/logo.webp" alt="" width="60" height="60" /><span>Modern Menu</span></a>
+      <div><p lang="ar" dir="rtl">القائمة العصرية</p><h1>Espace<br />équipe.</h1></div>
       <img className="login-plate" src="/assets/hero.webp" alt="" width="450" height="450" />
     </section>
     <section className="login-panel"><div className="login-content">
@@ -101,7 +101,7 @@ export function Tables({ snapshot, cash, openScanner, openOrder }) {
     {cash && <div className="cash-lookup">
       <form className="lookup-form" onSubmit={event => { event.preventDefault(); openOrder(formData(event.currentTarget).number); }}>
         <label htmlFor="lookup-number">Numéro de commande</label>
-        <div><input id="lookup-number" name="number" placeholder="SG-0001" required /><button className="button button-dark">Ouvrir</button></div>
+        <div><input id="lookup-number" name="number" placeholder="MM-0001" required /><button className="button button-dark">Ouvrir</button></div>
       </form>
       <ScanButton onClick={openScanner} />
     </div>}

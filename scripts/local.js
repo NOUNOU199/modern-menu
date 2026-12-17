@@ -11,7 +11,7 @@ const dataDir = join(root, 'data');
 const statePath = join(dataDir, 'local-server.json');
 const logPath = join(dataDir, 'local-server.log');
 const previewId = createHash('sha256').update(new URL('../server/index.js', import.meta.url).href).digest('hex');
-const alreadyRunningMessage = 'Staifi Grill is already running.';
+const alreadyRunningMessage = 'Modern Menu is already running.';
 
 function readState() {
   try { return JSON.parse(readFileSync(statePath, 'utf8')); }
@@ -47,9 +47,9 @@ async function findRunningServer() {
   const state = readState();
   if (isRunning(state)) return state;
 
-  const port = Number(process.env.STAIFI_PORT ?? 4173);
+  const port = Number(process.env.MODERN_MENU_PORT ?? 4173);
   if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
-  const host = process.env.STAIFI_HOST ?? '127.0.0.1';
+  const host = process.env.MODERN_MENU_HOST ?? '127.0.0.1';
   const address = host === '::1' ? '[::1]' : host === 'localhost' ? 'localhost' : '127.0.0.1';
   try {
     const response = await fetch(`http://${address}:${port}/api/session`, {
@@ -101,7 +101,7 @@ async function start() {
     const temp = statePath + '.' + process.pid;
     writeFileSync(temp, JSON.stringify(state) + '\n', { mode: 0o600 });
     renameSync(temp, statePath);
-    printLinks(state, 'Staifi Grill is running.');
+    printLinks(state, 'Modern Menu is running.');
   } catch (error) {
     child?.kill();
     const running = await findRunningServer();
@@ -127,7 +127,7 @@ async function stop() {
   while (isRunning(state) && Date.now() < deadline) await sleep(100);
   if (isRunning(state)) throw new Error('Le serveur n’a pas confirmé son arrêt. Journal : ' + logPath);
   if (readState()?.identity === state.identity) rmSync(statePath, { force: true });
-  console.log('Staifi Grill est arrêté.');
+  console.log('Modern Menu est arrêté.');
 }
 
 try {

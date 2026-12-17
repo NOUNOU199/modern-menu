@@ -1,4 +1,4 @@
-# Staifi Grill · Menu et commandes
+# Modern Menu · Menu et commandes
 
 Menu numérique bilingue en français et en arabe pour Chouwai Stayfi, aux Eucalyptus à Alger. Le client compose son ticket depuis le QR de sa table. Le personnel le vérifie, suit la préparation et le service par article, puis enregistre le règlement.
 
@@ -7,8 +7,8 @@ Menu numérique bilingue en français et en arabe pour Chouwai Stayfi, aux Eucal
 **Prérequis** · Node.js 22.13 ou plus récent et npm.
 
 ```sh
-git clone https://github.com/NOUNOU199/staifi-grill.git
-cd staifi-grill
+git clone https://github.com/NOUNOU199/modern-menu.git
+cd modern-menu
 npm run local
 ```
 
@@ -53,11 +53,11 @@ Le mode démonstration écoute uniquement sur la boucle locale et stocke ses don
 
 | Variable | Usage |
 | --- | --- |
-| `STAIFI_MANAGER_EMAIL` | Adresse du premier compte gérant |
-| `STAIFI_MANAGER_PASSWORD` | Mot de passe initial du gérant, au moins 12 caractères |
-| `STAIFI_HOST` | Adresse d’écoute, `127.0.0.1` par défaut |
-| `STAIFI_PORT` | Port HTTP, `4173` par défaut |
-| `STAIFI_DB` | Chemin de la base SQLite, `data/staifi.sqlite` en mode service |
-| `STAIFI_PUBLIC_URL` | Adresse publique du menu utilisée lors de la génération des QR |
+| `MODERN_MENU_MANAGER_EMAIL` | Adresse du premier compte gérant |
+| `MODERN_MENU_MANAGER_PASSWORD` | Mot de passe initial du gérant, au moins 12 caractères |
+| `MODERN_MENU_HOST` | Adresse d’écoute, `127.0.0.1` par défaut |
+| `MODERN_MENU_PORT` | Port HTTP, `4173` par défaut |
+| `MODERN_MENU_DB` | Chemin de la base SQLite, `data/modern-menu.sqlite` en mode service |
+| `MODERN_MENU_PUBLIC_URL` | Adresse publique du menu utilisée lors de la génération des QR |
 
-L’accès à la caméra fonctionne sur localhost ou via HTTPS. Pour utiliser les QR sur les téléphones du restaurant, servir l’application derrière un accès HTTPS et renseigner `STAIFI_PUBLIC_URL` avant l’impression.
+L’accès à la caméra fonctionne sur localhost ou via HTTPS. Pour utiliser les QR sur les téléphones du restaurant, servir l’application derrière un accès HTTPS et renseigner `MODERN_MENU_PUBLIC_URL` avant l’impression.

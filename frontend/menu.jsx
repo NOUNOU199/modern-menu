@@ -195,17 +195,17 @@ function CustomerTicket({ ticket, copy, name, product, edit, busy, expired, erro
 }
 
 function Menu() {
-  const [lang, setLang] = useState(() => localStorage.getItem('staifi-language') === 'ar' ? 'ar' : 'fr');
+  const [lang, setLang] = useState(() => localStorage.getItem('modern-menu-language') === 'ar' ? 'ar' : 'fr');
   const [menu, setMenu] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [category, setCategory] = useState('plats');
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState(() => {
-    const saved = readStorage(localStorage, 'staifi-cart', []);
+    const saved = readStorage(localStorage, 'modern-menu-cart', []);
     return Array.isArray(saved) ? saved.filter(line => line && Array.isArray(line.extras) &&
       Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 30) : [];
   });
-  const [ticket, setTicket] = useState(() => readStorage(sessionStorage, 'staifi-ticket', null));
+  const [ticket, setTicket] = useState(() => readStorage(sessionStorage, 'modern-menu-ticket', null));
   const [panel, setPanel] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -223,17 +223,17 @@ function Menu() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('staifi-language', lang);
+    localStorage.setItem('modern-menu-language', lang);
   }, [lang]);
-  useEffect(() => { localStorage.setItem('staifi-cart', JSON.stringify(cart)); }, [cart]);
+  useEffect(() => { localStorage.setItem('modern-menu-cart', JSON.stringify(cart)); }, [cart]);
   useEffect(() => {
-    if (ticket) sessionStorage.setItem('staifi-ticket', JSON.stringify(ticket));
-    else sessionStorage.removeItem('staifi-ticket');
+    if (ticket) sessionStorage.setItem('modern-menu-ticket', JSON.stringify(ticket));
+    else sessionStorage.removeItem('modern-menu-ticket');
   }, [ticket]);
   useEffect(() => {
     async function load() {
       const data = await api('/api/menu' + (tableToken ? '?table=' + encodeURIComponent(tableToken) : ''));
-      let saved = readStorage(sessionStorage, 'staifi-ticket', null);
+      let saved = readStorage(sessionStorage, 'modern-menu-ticket', null);
       if (saved && saved.tableId === undefined) {
         try { saved = await api('/api/tickets/' + saved.token); } catch {}
       }
@@ -341,7 +341,7 @@ function Menu() {
   const modalTitle = panel?.type === 'product' ? name(panel.item) : panel?.type === 'ticket' && ticket?.order ? copy.created : copy.ticket;
   return <>
     <header className="menu-header">
-      <a className="brand" href="#accueil" aria-label="Staifi Grill"><img src="/assets/logo.webp" alt="" width="53" height="53" /><span>Staifi<span> Grill</span></span></a>
+      <a className="brand" href="#accueil" aria-label="Modern Menu"><img src="/assets/logo.webp" alt="" width="53" height="53" /><span>Modern<span> Menu</span></span></a>
       <nav className="menu-nav" aria-label={copy.navMenu}><a href="#carte">{copy.navMenu}</a></nav>
       <div className="header-controls"><button className="lang-switch" type="button" lang={lang === 'fr' ? 'ar' : 'fr'}
         onClick={() => setLang(lang === 'fr' ? 'ar' : 'fr')}>{lang === 'fr' ? 'العربية' : 'Français'}</button></div>
@@ -349,7 +349,7 @@ function Menu() {
     <main id="accueil">
       <section className="menu-hero">
         <div className="hero-copy">
-          <p className="hero-ar" lang="ar" dir="rtl">شواي السطايفي</p>
+          <p className="hero-ar" lang="ar" dir="rtl">القائمة العصرية</p>
           <h1>{copy.hero[0]}<br />{copy.hero[1]}</h1>
           <p className="hero-description">{copy.intro}</p>
           <div className="hero-actions">
@@ -380,7 +380,7 @@ function Menu() {
       </section>
     </main>
     <footer id="restaurant" className="menu-footer">
-      <div><h2>Staifi Grill</h2><p>{copy.location}</p></div>
+      <div><h2>Modern Menu</h2><p>{copy.location}</p></div>
       <div id="contact">{menu?.settings.hours && <p>{menu.settings.hours}</p>}
         {menu?.settings.phone && <a href={'tel:' + menu.settings.phone}>{copy.call}</a>}
         {menu?.settings.directions && <a href={menu.settings.directions}>{copy.directions}</a>}

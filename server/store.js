@@ -7,14 +7,14 @@ import { capabilities, inService, lineProgress, servingStatus, unitPrice } from 
 export { capabilities } from '../shared/order.js';
 
 export const demoAccounts = [
-  { email: 'gerant@staifi.test', name: 'Gérant', role: 'manager' },
-  { email: 'caisse1@staifi.test', name: 'Caisse 1', role: 'cashier' },
-  { email: 'caisse2@staifi.test', name: 'Caisse 2', role: 'cashier' },
-  { email: 'caisse3@staifi.test', name: 'Caisse 3', role: 'cashier' },
-  { email: 'salle@staifi.test', name: 'Équipe de salle', role: 'floor' },
-  { email: 'cuisine@staifi.test', name: 'Cuisine', role: 'kitchen' }
+  { email: 'gerant@modern-menu.test', name: 'Gérant', role: 'manager' },
+  { email: 'caisse1@modern-menu.test', name: 'Caisse 1', role: 'cashier' },
+  { email: 'caisse2@modern-menu.test', name: 'Caisse 2', role: 'cashier' },
+  { email: 'caisse3@modern-menu.test', name: 'Caisse 3', role: 'cashier' },
+  { email: 'salle@modern-menu.test', name: 'Équipe de salle', role: 'floor' },
+  { email: 'cuisine@modern-menu.test', name: 'Cuisine', role: 'kitchen' }
 ];
-export const demoPassword = 'StaifiDemo30';
+export const demoPassword = 'ModernMenuDemo30';
 export const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'));
 const products = new Map(catalog.products.map(item => [item.id, item]));
 const roles = ['manager', 'cashier', 'floor', 'both', 'kitchen'];
@@ -22,7 +22,7 @@ const random = (bytes = 24) => randomBytes(bytes).toString('hex');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const parse = value => JSON.parse(value);
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' });
-const orderNumber = id => 'SG-' + String(id).padStart(4, '0');
+const orderNumber = id => 'MM-' + String(id).padStart(4, '0');
 
 export class AppError extends Error {
   constructor(status, message) {
@@ -128,7 +128,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       }
     } else if (!get("SELECT id FROM accounts WHERE role='manager' AND active=1 LIMIT 1")) {
       if (!managerEmail || !managerPassword || managerPassword.length < 12) {
-        throw new Error('Set STAIFI_MANAGER_EMAIL and a STAIFI_MANAGER_PASSWORD of at least 12 characters.');
+        throw new Error('Set MODERN_MENU_MANAGER_EMAIL and a MODERN_MENU_MANAGER_PASSWORD of at least 12 characters.');
       }
       run('INSERT INTO accounts(email,name,role,password) VALUES (?,?,?,?)', managerEmail.trim().toLowerCase(), 'Gérant', 'manager', passwordHash(managerPassword));
     }
@@ -333,8 +333,8 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
 
   function findOrder(number, actor) {
     const numberString = String(number || '').trim().toUpperCase();
-    if (!/^(SG-?)?\d{1,9}$/.test(numberString)) fail(400, 'Saisissez un numéro de commande, par exemple SG-0001.');
-    const order = orderFor(Number(numberString.replace(/^SG-?/, '')));
+    if (!/^(MM-?)?\d{1,9}$/.test(numberString)) fail(400, 'Saisissez un numéro de commande, par exemple MM-0001.');
+    const order = orderFor(Number(numberString.replace(/^MM-?/, '')));
     if (!order || actor?.role === 'kitchen' && !inService(order.status)) fail(404, 'Commande introuvable.');
     return orderData(order);
   }
