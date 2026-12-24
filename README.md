@@ -7,8 +7,8 @@ Menu numérique bilingue en français et en arabe pour Chouwai Stayfi, aux Eucal
 **Prérequis** · Node.js 22.13 ou plus récent et npm.
 
 ```sh
-git clone https://github.com/NOUNOU199/staifi-grill.git
-cd staifi-grill
+git clone --branch staifi-grill https://github.com/NOUNOU199/modern-menu.git
+cd modern-menu
 npm run local
 ```
 
