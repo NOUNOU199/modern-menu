@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import jsQR from 'jsqr';
-import { api, Dialog, enableTapMarkers, money, Toast, useNotice } from './shared.jsx';
+import { api, Dialog, enableTapMarkers, money, readStorage, Toast, useNotice } from './shared.jsx';
 import { capabilities } from '../shared/order.js';
 import restaurant from '../server/restaurant.json';
 import { Catalogue, DishForm } from './catalogue.jsx';
 document.title = restaurant.name + ' · Espace équipe';
 import { DeductItem, EditOrder, OrderDetails } from './admin-order.jsx';
-import { actions, formData, Kitchen, Login, Orders, roleLabels, Sales, Settings, Tables } from './admin-views.jsx';
+import { actions, DemoInvite, formData, Kitchen, Login, Orders, roleLabels, Sales, Settings, Tables } from './admin-views.jsx';
 
 
 const pages = [
@@ -20,12 +20,17 @@ const pages = [
   ['settings', 'Réglages', 'Tables, équipe et menu', role => role === 'manager']
 ];
 
-function Scanner({ scan, busy, error }) {
+function Scanner({ scan, busy, error, demo }) {
   const video = useRef(null);
   const camera = useRef(null);
   const [cameraState, setCameraState] = useState('');
   const [cameraError, setCameraError] = useState('');
   const scanLatest = useRef(scan);
+  // On a single phone the visitor plays both sides, so offer the ticket just created in this tab.
+  const [ownCode] = useState(() => {
+    const ticket = demo?.public && readStorage(sessionStorage, 'modern-menu-ticket', null);
+    return ticket?.token?.startsWith(demo.space) && !ticket.order ? ticket.code : undefined;
+  });
   useEffect(() => { scanLatest.current = scan; }, [scan]);
   function stop() {
     const current = camera.current;
@@ -99,7 +104,8 @@ function Scanner({ scan, busy, error }) {
       setCameraError('');
       scan(formData(event.currentTarget).code);
     }}>
-      <label>Code du ticket<input name="code" required maxLength="140" placeholder="Code de secours" autoComplete="off" /></label>
+      <label>Code du ticket<input name="code" required maxLength="140" placeholder="Code de secours" autoComplete="off" defaultValue={ownCode} /></label>
+      {ownCode && <p className="muted">Le code de votre ticket est déjà rempli.</p>}
       <button className="button button-red" disabled={busy}>Ouvrir le ticket</button>
     </form>
     <p className="inline-error" role="alert">{error || cameraError}</p>
@@ -231,7 +237,11 @@ function Admin() {
   }
   function scan(code) {
     return run(async () => {
-      const { order, ticket } = await api('/api/scan', { code });
+      const { order, ticket, joined } = await api('/api/scan', { code });
+      if (joined) {
+        setUser(joined);
+        await refresh();
+      }
       if (order) {
         show({ type: 'order', order });
         notify('Commande retrouvée.');
@@ -285,7 +295,7 @@ function Admin() {
   const titles = {
     dish: panel?.item ? 'Modifier le plat' : 'Nouveau plat',
     scan: 'Scanner un ticket', order: order?.number, edit: 'Modifier ' + order?.number,
-    review: 'Vérifier la commande', deduct: 'Article non reçu',
+    invite: 'Deuxième téléphone', review: 'Vérifier la commande', deduct: 'Article non reçu',
     confirm: actions[panel?.action], print: 'Table ' + panel?.table?.label
   };
   return <>
@@ -306,6 +316,7 @@ function Admin() {
                 await api('/api/logout', {});
                 clearSession();
               })}>Déconnexion</button>
+              {demo?.public && <button className="text-button" type="button" onClick={() => show({ type: 'invite' })}>Deuxième téléphone</button>}
             </div>
           </aside>
           <main className="admin-main">
@@ -324,7 +335,8 @@ function Admin() {
       onClose={() => { if (!pending.current) show(null); }}>
       {panel && <div className="dialog-body" key={panel.type}>
         {panel.type === 'dish' && <DishForm item={panel.item} categories={snapshot.categories} save={manage} busy={busy} error={error} />}
-        {panel.type === 'scan' && <Scanner scan={scan} busy={busy} error={error} />}
+        {panel.type === 'scan' && <Scanner scan={scan} busy={busy} error={error} demo={demo} />}
+        {panel.type === 'invite' && <DemoInvite />}
         {panel.type === 'order' && <OrderDetails order={order} role={user.role} busy={busy} error={error} perform={perform}
           showEdit={() => show({ type: 'edit', order })} confirm={action => show({ type: 'confirm', order, action })}
           showDeduct={lineId => show({ type: 'deduct', order, lineId })} />}

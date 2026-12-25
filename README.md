@@ -110,6 +110,22 @@ Sauf mention contraire, les photos de la démonstration proviennent d’[Unsplas
 
 La carte associe Newsreader et Aref Ruqaa pour les titres en français et en arabe, Figtree et Readex Pro pour le texte et les prix. La mention manuscrite du chef utilise La Belle Aurore. L’espace équipe reprend ces mêmes polices. L’application sert les polices depuis `public/assets/fonts/`, où chaque famille est accompagnée de sa [licence SIL Open Font License 1.1](https://openfontlicense.org).
 
+## Démo publique en ligne
+
+`MODERN_MENU_PUBLIC_DEMO=1` prépare la démonstration pour Internet. Chaque visiteur reçoit son propre restaurant Le Comptoir, avec ses commandes, ses prix et ses photos. Personne d’autre ne les voit. Le restaurant est effacé après 24 heures sans visite.
+
+- Les rôles s’ouvrent d’un toucher, sans mot de passe partagé.
+- Deux téléphones ouverts séparément se rejoignent lorsque le serveur scanne le QR du ticket. **Deuxième téléphone**, dans l’espace équipe, affiche aussi un QR d’invitation.
+- Chaque restaurant est limité à 8 Mo et l’ensemble à 300 restaurants ou 300 Mo. Les plus anciens sont effacés en premier.
+- Le serveur refuse de démarrer sur une adresse publique sans HTTPS.
+
+Le `Dockerfile` lance ce mode. Sur un serveur avec Docker, `docker-compose.demo.yml` le démarre avec des limites de mémoire et de processeur, derrière un proxy HTTPS. Ailleurs, l’hébergeur fournit `PORT` et l’adresse publique (`RAILWAY_PUBLIC_DOMAIN`, `RENDER_EXTERNAL_URL` ou `MODERN_MENU_PUBLIC_URL`). Un volume monté sur `/data` conserve les essais pendant les redémarrages. Ce mode convient aux essais, pas au service d’un vrai restaurant.
+
+| Variable | Usage |
+| --- | --- |
+| `MODERN_MENU_DEMO_DIR` | Dossier des restaurants d’essai, `data/spaces` par défaut |
+| `MODERN_MENU_CLIENT_IP_HEADER` | En-tête d’adresse IP fourni par le proxy de l’hébergeur, par exemple `x-real-ip` |
+
 ## Configuration du serveur
 
 Le mode démonstration écoute uniquement sur la boucle locale et stocke ses données dans `data/demo.sqlite`. Pour démarrer le mode service, définir le compte gérant dans l’environnement ou dans un fichier `.env`, puis lancer `npm ci` et `npm start`.

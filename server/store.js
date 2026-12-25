@@ -45,12 +45,13 @@ function passwordHash(password, salt = random(16)) {
 }
 
 function checkPassword(password, encoded) {
+  if (!encoded) return false; // Public demo accounts are opened by role and have no password.
   const [salt, expected] = encoded.split(':');
   const derived = scryptSync(password, salt, 64);
   return timingSafeEqual(derived, Buffer.from(expected, 'hex'));
 }
 
-export function createStore({ filename, demo, managerEmail, managerPassword }) {
+export function createStore({ filename, demo, space, managerEmail, managerPassword }) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
   const db = new DatabaseSync(filename);
   db.exec(`
@@ -101,7 +102,15 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       action TEXT NOT NULL, data TEXT NOT NULL, happened_at INTEGER NOT NULL
     );
   `);
-  const run = (sql, ...args) => db.prepare(sql).run(...args);
+  // A public demo restaurant can hold 8 MB, photos included.
+  if (space) db.exec('PRAGMA max_page_count = ' + Math.floor(8 * 1024 * 1024 / db.prepare('PRAGMA page_size').get().page_size));
+  const run = (sql, ...args) => {
+    try { return db.prepare(sql).run(...args); }
+    catch (error) {
+      if (error.errcode === 13) fail(507, 'La démonstration est pleine. Recommencez avec une nouvelle démo.');
+      throw error;
+    }
+  };
   const get = (sql, ...args) => db.prepare(sql).get(...args);
   const all = (sql, ...args) => db.prepare(sql).all(...args);
   function transaction(action) {
@@ -111,23 +120,32 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       db.exec('COMMIT');
       return result;
     } catch (error) {
-      db.exec('ROLLBACK');
+      // A full database already rolled the transaction back.
+      try { db.exec('ROLLBACK'); } catch {}
       throw error;
     }
+  }
+
+  // In a public demo the space id leads every table and ticket token, so the link alone finds the right restaurant.
+  function addTable(room, label) {
+    const id = get('SELECT COALESCE(MAX(id),0)+1 AS id FROM dining_tables').id;
+    if (space && id > 200) fail(400, 'La démonstration est limitée à 200 tables.');
+    const token = space ? space + id.toString(16).padStart(4, '0') : random(12);
+    run('INSERT INTO dining_tables(id, room_id, label, token) VALUES (?,?,?,?)', id, room, label, token);
   }
 
   transaction(() => {
     if (!get('SELECT id FROM rooms LIMIT 1')) {
       const { lastInsertRowid: room } = run('INSERT INTO rooms(name) VALUES (?)', 'Salle 1');
       for (let n = 1; n <= 30; n++) {
-        run('INSERT INTO dining_tables(room_id, label, token) VALUES (?,?,?)', room, String(n).padStart(2, '0'), random(12));
+        addTable(room, String(n).padStart(2, '0'));
       }
     }
     run('INSERT OR IGNORE INTO settings(id,data) VALUES (1,?)', JSON.stringify({ phone: '', directions: '', hours: '', instagram: restaurant.instagram }));
     if (demo) {
       for (const account of demoAccounts) {
         if (!get('SELECT id FROM accounts WHERE email=?', account.email)) {
-          run('INSERT INTO accounts(email,name,role,password) VALUES (?,?,?,?)', account.email, account.name, account.role, passwordHash(demoPassword));
+          run('INSERT INTO accounts(email,name,role,password) VALUES (?,?,?,?)', account.email, account.name, account.role, space ? '' : passwordHash(demoPassword));
         }
       }
     } else if (!get("SELECT id FROM accounts WHERE role='manager' AND active=1 LIMIT 1")) {
@@ -142,8 +160,18 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
     if (typeof email !== 'string' || typeof password !== 'string' || email.length > 180 || password.length > 256) fail(400, 'Identifiants invalides.');
     const account = get('SELECT id,email,name,role,password FROM accounts WHERE active=1 AND email=?', email.trim().toLowerCase());
     if (!account || !checkPassword(password, account.password)) fail(401, 'Adresse ou mot de passe incorrect.');
+    return startSession(account.id);
+  }
+
+  function signInDemo(email) {
+    const account = space && get('SELECT id FROM accounts WHERE active=1 AND email=?', String(email));
+    if (!account || !demoAccounts.some(entry => entry.email === email)) fail(401, 'Ce compte de démonstration est désactivé.');
+    return startSession(account.id);
+  }
+
+  function startSession(accountId) {
     const token = random();
-    run('INSERT INTO sessions VALUES (?,?,?)', digest(token), account.id, Date.now() + 12 * 60 * 60 * 1000);
+    run('INSERT INTO sessions VALUES (?,?,?)', digest(token), accountId, Date.now() + 12 * 60 * 60 * 1000);
     run('DELETE FROM sessions WHERE expires_at <= ?', Date.now());
     return { token };
   }
@@ -188,7 +216,8 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       table: tableFor(tableToken) ?? null,
       invalidTable: Boolean(tableToken && !tableFor(tableToken)),
       demoTable: demoTable?.token,
-      demoTableLabel: demoTable?.label
+      demoTableLabel: demoTable?.label,
+      publicDemo: space ? true : undefined
     };
   }
 
@@ -324,7 +353,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
       if (old && old.table_id !== table.id) fail(409, 'Ce ticket appartient à une autre table.');
       if (old) return ticketData(old);
       const lines = validateLines(input.items);
-      const token = random();
+      const token = space ? space + random(14) : random();
       const code = random(5).toUpperCase();
       const expiresAt = Date.now() + 2 * 60 * 60 * 1000;
       if (typeof input.previousToken === 'string') {
@@ -575,7 +604,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
         if (!Number.isInteger(input.roomId) || !get('SELECT id FROM rooms WHERE id=?', input.roomId)) fail(400, 'Choisissez une salle.');
         const label = clean(input.label, 30, 'Indiquez le numéro de table.');
         if (get('SELECT id FROM dining_tables WHERE room_id=? AND label=?', input.roomId, label)) fail(409, 'Cette table existe déjà dans la salle.');
-        run('INSERT INTO dining_tables(room_id,label,token) VALUES (?,?,?)', input.roomId, label, random(12));
+        addTable(input.roomId, label);
         break;
       }
       case 'table-active':
@@ -616,7 +645,7 @@ export function createStore({ filename, demo, managerEmail, managerPassword }) {
   return {
     photo: hash => get('SELECT jpeg FROM menu_photos WHERE hash=?', hash)?.jpeg,
     close: () => db.close(),
-    signIn, userFor, signOut: token => token && run('DELETE FROM sessions WHERE token_hash=?', digest(token)),
+    signIn, signInDemo, userFor, signOut: token => token && run('DELETE FROM sessions WHERE token_hash=?', digest(token)),
     menu, createTicket, invalidateTicket, ticket: token => ticketData(get('SELECT * FROM tickets WHERE token=?', token)),
     scan, launch, findOrder, updateOrder, overview, stats, managerAction
   };

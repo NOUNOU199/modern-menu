@@ -21,6 +21,7 @@ const words = {
     scan:'Montrez ce QR à l’équipe de salle pour vérifier et confirmer la commande.', created:'Commande prise en charge',
     edit:'Modifier mon ticket', newOrder:'Nouvelle commande', remove:'Retirer', expired:'Ce ticket a expiré ou a été remplacé.',
     demoTable:'Essayer la table', call:'Appeler', directions:'Itinéraire', added:'Ajouté au ticket', code:'Code de secours',
+    demoNote:'Votre démo privée', demoStaff:'Voir côté restaurant',
     failed:'La carte est momentanément indisponible.', loading:'Chargement de la carte…', preparing:'En préparation', partialReady:'Partiellement prête',
     ready:'Prête', partialServed:'Partiellement servie', served:'Servie', cancelled:'Annulée', paid:'Encaissée', deducted:'non reçu(s)'
   },
@@ -39,6 +40,7 @@ const words = {
     scan:'اعرض هذا الرمز على فريق الصالة لمراجعة الطلب وتأكيده.', created:'تم استلام الطلب',
     edit:'عدّل تذكرتي', newOrder:'طلب جديد', remove:'احذف', expired:'انتهت صلاحية التذكرة أو تم استبدالها.',
     demoTable:'جرّب الطاولة', call:'اتصل', directions:'الاتجاهات', added:'تمت الإضافة', code:'الرمز البديل',
+    demoNote:'نسختك التجريبية', demoStaff:'جانب المطعم',
     failed:'القائمة غير متاحة مؤقتًا.', loading:'جارٍ تحميل القائمة…', preparing:'قيد التحضير', partialReady:'جاهز جزئيًا',
     ready:'جاهز', partialServed:'تم التقديم جزئيًا', served:'تم التقديم', cancelled:'ملغى', paid:'تم الدفع', deducted:'لم تُقدّم'
   }
@@ -481,6 +483,11 @@ function Menu() {
         api('/api/tickets/' + saved.token + '/invalidate', {}).catch(() => {});
         saved = null;
       }
+      if (saved && data.publicDemo) {
+        // The demo restaurant behind this ticket may have been restarted or erased.
+        try { await api('/api/tickets/' + saved.token); }
+        catch (failure) { if (failure.status === 404) saved = null; }
+      }
       setTicket(saved);
       setMenu(data);
       if (location.hash === '#ticket' && data.table?.active) {
@@ -633,6 +640,7 @@ function Menu() {
     : category === 'all' || item.category === category);
   const modalTitle = panel?.type === 'product' ? name(panel.item) : panel?.type === 'ticket' && ticket?.order ? copy.created : copy.ticket;
   return <>
+    {menu?.publicDemo && <p className="demo-strip"><span>{copy.demoNote}</span><a href="/admin">{copy.demoStaff}</a></p>}
     <Masthead menu={menu} copy={copy} lang={lang} setLang={setLang} room={room}
       count={barCount} showTicket={showTicket} />
     <main id="accueil">

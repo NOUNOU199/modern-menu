@@ -21,6 +21,24 @@ export function Pill({ order }) {
   return <span className="status-pill" data-order-status={status}>{statuses[status]}</span>;
 }
 
+const demoRoles = {
+  manager: ['Gérant', 'Tout voir, prix, ventes, QR'], cashier: ['Caisse', 'Encaisser les commandes'],
+  floor: ['Serveur', 'Scanner et servir'], kitchen: ['Cuisine', 'Préparer les plats']
+};
+
+export function DemoNote() {
+  return <p className="muted demo-note">Cette démo est à vous seul. Elle s’efface après 24 heures sans visite.</p>;
+}
+
+export function DemoInvite() {
+  return <>
+    <p>Scannez ce QR avec un autre téléphone. Il ouvre la même démo : un téléphone pour le client, un autre pour le serveur ou la cuisine.</p>
+    <img className="ticket-qr" src="/api/demo/invite" width="220" height="220" alt="QR pour ouvrir cette démo sur un autre téléphone" />
+    <DemoNote />
+    <a className="text-button" href="/admin?demo=new">Recommencer avec une démo vide</a>
+  </>;
+}
+
 export function Login({ demo, onLogin, busy, error }) {
   return <main className="login-layout">
     <section className="login-art">
@@ -31,6 +49,15 @@ export function Login({ demo, onLogin, busy, error }) {
     <section className="login-panel"><div className="login-content">
       <a className="text-button menu-return" href="/">Voir le menu public</a>
       <h2>Connexion</h2>
+      {demo?.public ? <>
+        <p>Choisissez un rôle pour essayer. Aucun mot de passe.</p>
+        <div className="role-logins">{demo.accounts.filter(account => !/[23]$/.test(account.name)).map(account =>
+          <button key={account.email} type="button" className="button button-light" disabled={busy}
+            onClick={() => onLogin({ email: account.email })}><strong>{demoRoles[account.role][0]}</strong><small>{demoRoles[account.role][1]}</small></button>)}
+        </div>
+        <p className="inline-error" role="alert">{error}</p>
+        <DemoNote />
+      </> : <>
       <p>Accédez aux tables, aux commandes et à la caisse.</p>
       <form onSubmit={event => { event.preventDefault(); onLogin(formData(event.currentTarget)); }}>
         <label>Adresse électronique<input name="email" type="email" autoComplete="username" required /></label>
@@ -42,6 +69,7 @@ export function Login({ demo, onLogin, busy, error }) {
         {demo.accounts.map(account => <button key={account.email} type="button" className="chip" disabled={busy}
           onClick={() => onLogin({ email: account.email, password: demo.password })}>{account.name}</button>)}
       </div></div>}
+      </>}
     </div></section>
   </main>;
 }
