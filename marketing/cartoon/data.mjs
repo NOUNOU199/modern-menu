@@ -1,0 +1,1 @@
+import {readFileSync,writeFileSync} from 'node:fs';const d=new URL('.',import.meta.url);writeFileSync(new URL('data.js',d),'T.TL='+readFileSync(new URL('timeline.json',d))+';T.MOUTH='+readFileSync(new URL('audio/mouth.json',d))+';');

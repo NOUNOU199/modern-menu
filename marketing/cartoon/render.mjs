@@ -1,0 +1,9 @@
+// node render.mjs outDir worker workers [t0 t1] : writes 1080x1920 jpgs f00000.jpg
+import {browser,sleep} from './cdp.mjs';import {writeFileSync,rmSync,existsSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';import {dirname} from 'node:path';
+const [,,out,w,n,a,b]=process.argv,here=dirname(fileURLToPath(import.meta.url)),TL=JSON.parse(readFileSync(here+'/timeline.json')),N=Math.round(TL.end*30),dir=tmpdir()+'/toonr-'+process.pid;
+const br=await browser({port:9600+ +w,dir,scale:1,extra:['--allow-file-access-from-files']});await br.send('Page.navigate',{url:pathToFileURL(here+'/page.html').href});await sleep(500);
+const ev=async e=>{const r=await br.send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:e});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description);return r.result.value};
+await ev(`(async()=>{for(const f of ['data.js','sets.js','chars/menu.js','chars/table.js','chars/qr.js','chars/gossips.js','chars/staff.js','app.js','film.js'])await new Promise((a,e)=>{const s=document.createElement('script');s.src=f;s.onload=a;s.onerror=()=>e(new Error('missing '+f));document.head.append(s)});await Promise.all(['700 40px Readex','700 40px ReadexLatin','700 40px Figtree','800 40px Figtree','500 40px Newsreader','italic 500 40px Newsreader'].map(f=>document.fonts.load(f,'اM')));cv.width=1080;cv.height=1920;window.c=cv.getContext('2d')})()`);
+const s=a?Math.round(a*30):0,e=b?Math.round(b*30):N;let k=0;
+for(let i=s;i<e;i++)if(i%n==w){const d=await ev(`c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1920);T.film(c,${(i+.5)/30});cv.toDataURL('image/jpeg',.93)`);writeFileSync(`${out}/f${String(i).padStart(5,'0')}.jpg`,Buffer.from(d.slice(23),'base64'));k++}
+console.log('worker',w,k);br.close();await sleep(100);rmSync(dir,{recursive:true,force:true});process.exit(0);

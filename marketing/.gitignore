@@ -1,0 +1,27 @@
+# Public repo: only finished marketing work is tracked.
+# Raw stock clips, sound files, voice takes, drafts, previews and ad-account notes stay on this computer.
+/*
+!/.gitignore
+!/ad-text.md
+!/ad-text-cartoon.md
+!/logo/
+/logo/*
+!/logo/*.svg
+!/logo/*.png
+!/logo/fonts/
+!/final/
+/final/*
+!/final/*-facebook.mp4
+!/final/*.png
+!/final/*.jpg
+!/cartoon/
+/cartoon/*
+!/cartoon/*.js
+!/cartoon/*.mjs
+!/cartoon/page.html
+!/cartoon/timeline.json
+!/cartoon/enc.swift
+!/cartoon/chars/
+!/cartoon/audio/
+/cartoon/audio/*
+!/cartoon/audio/mouth.json
